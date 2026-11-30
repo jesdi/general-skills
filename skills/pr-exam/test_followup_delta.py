@@ -88,3 +88,35 @@ def test_an_exam_whose_mode_differs_from_the_request_is_refused(tmp_path):
     refused(run(tmp_path, make_exam([], [], mode="delta"), req("first")), "mode")
     refused(run(tmp_path, make_exam([], [], mode="delta"), req("followup", only_concepts=[])), "mode")
     refused(run(tmp_path, make_exam([("x", "behaviour")], [("x", "choice")], mode="first"), req("delta")), "mode")
+
+
+def misconception(tmp_path, concept):
+    records = tmp_path / "records"
+    records.mkdir(exist_ok=True)
+    (records / "0001-elsewhere.md").write_text(
+        f"---\nconcept: {concept}\nstate: misconception\ndate: 2026-11-01\nsource: jesdi/general-skills#1\n"
+        "status: active\n---\n# Elsewhere\n\nText.\n")
+
+
+def test_a_followup_is_not_made_to_ask_a_misconception_outside_the_missed_concepts(tmp_path):
+    misconception(tmp_path, "elsewhere")
+    r = req("followup", only_concepts=[LEASE, RECHECK])
+    ok = run(tmp_path, followup([(LEASE, "text"), (RECHECK, "text")]), r)
+    assert ok.returncode == 0, ok.stderr or ok.stdout
+    extra = followup([(LEASE, "text"), (RECHECK, "text"), ("elsewhere", "text")], MISSED + [("elsewhere", "why")])
+    refused(run(tmp_path, extra, r), "elsewhere", "only_concepts")
+
+
+def test_a_delta_is_not_made_to_ask_a_recorded_misconception(tmp_path):
+    misconception(tmp_path, "elsewhere")
+    r = req("delta", prior_concepts=["elsewhere"])
+    for names in ([], ["retry-budget"]):
+        exam = make_exam([(n, "concept") for n in names], [(n, "choice") for n in names], mode="delta")
+        ok = run(tmp_path, exam, r)
+        assert ok.returncode == 0, ok.stderr or ok.stdout
+
+
+def test_a_first_exam_still_asks_a_recorded_misconception(tmp_path):
+    misconception(tmp_path, "elsewhere")
+    exam = make_exam([("readme-typo", "behaviour")], [("readme-typo", "choice")])
+    refused(run(tmp_path, exam, req("first")), "elsewhere", "misconception")

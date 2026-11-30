@@ -76,7 +76,7 @@ Write this shape to `out`. A question has no field other than the ones shown:
    kinds and leave the others listed, unasked. A trivial PR (a typo, a rename, a comment) gets 1 question.
 3. Run `python3 pr_exam.py learned --records <records> --today <today>` and reuse the id of a concept
    already listed there. `skip`: list it, do not ask it. `due`: ask it as `choice` only.
-   `misconception`: list it and ask it, unless the cap of 8 drops it.
+   `misconception`: in a `first` exam only, list it and ask it, unless the cap of 8 drops it.
 4. Type mix: `choice` (multiple choice) and `text` (free text). With 2 questions or more use both;
    with 3 or more, at least one `text` question is on a `why` concept.
 5. A `choice` has at least 2 options with the same word count, no two equal, and nothing in the
