@@ -242,10 +242,12 @@ def unasked_errors(kinds, asked, learned, n):
             if lowest > RANK[kind]]
 
 
-def coverage_errors(questions, kinds, learned):
-    """Which concepts the exam must ask: recorded misconceptions, then listed concepts by priority."""
+def coverage_errors(questions, kinds, learned, mode):
+    """Which concepts the exam must ask: recorded misconceptions, then listed concepts by priority.
+    Only a first exam owes the misconceptions: followup and delta limit which concepts they may ask."""
     n, asked = len(questions), {q.get("concept") for q in questions}
-    return misconception_errors(learned, asked, kinds, n) + unasked_errors(kinds, asked, learned, n)
+    owed = misconception_errors(learned, asked, kinds, n) if mode == "first" else []
+    return owed + unasked_errors(kinds, asked, learned, n)
 
 
 def asks_why_as_text(questions, kinds):
@@ -304,7 +306,7 @@ def errors_for(exam, request, diff, learned):
                + question_list_errors(questions, kinds, key, diff, learned))
     qids = [q.get("id") for q in questions]
     return (errors + duplicate_id_errors(qids) + key_match_errors(qids, key)
-            + coverage_errors(questions, kinds, learned) + mode_errors(exam, request, kinds))
+            + coverage_errors(questions, kinds, learned, exam.get("mode")) + mode_errors(exam, request, kinds))
 
 
 def load(path):
