@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-25T02:41:02.281Z",
+  "generatedAt": "2026-12-01T13:04:19.826Z",
   "skills": [
     {
       "name": "agents-wayfinder",
@@ -64,8 +64,8 @@
     },
     {
       "name": "pr-exam",
-      "version": "0.1.1",
-      "hash": "sha256-d0b41f8978fd33978f3a3ce2e6aa6e22a489c1ac479a523cfdc9d23fbdcfd97e",
+      "version": "0.1.2",
+      "hash": "sha256-c87d9a11cff57f943fb3f0728bbb8d07b6ebcb113b4aea28c395ac008fde8849",
       "description": "Deterministic rules for a PR exam: validate a generated exam.json against its generation request, project the served (answer-free) exam, score an attempt, read and write learning records, and validate a repo's .pr-exam.json. Use when generating, serving or grading a PR exam, or when the user says \"pr-exam\"."
     },
     {
