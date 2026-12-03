@@ -23,12 +23,12 @@
     "comment": "Modified copies vendored under skills/<name> with the upstream MIT LICENSE and a header naming the upstream commit. They keep their upstream names so the same command means the same thing everywhere, so the unmodified upstream copies of exactly these names must NEVER be installed globally alongside them: two skills with one name and different behavior is the worst outcome available.",
     "source": "mattpocock/skills",
     "doNotInstallUpstream": true,
-    "skills": ["implement-spec", "prototype", "to-spec", "to-tickets", "wizard"]
+    "skills": ["implement-spec", "pr", "prototype", "to-spec", "to-tickets", "wizard"]
   },
   "sets": {
     "box": {
       "comment": "The third-party skills the agent-ops box receives: agent-ops-infra fetches each one from the pinned upstream at the path in skills[]. The own skills of the box are listed in agent-ops-infra (provision/my-skills.json), not here.",
-      "external": ["code-review", "codebase-design", "diagnosing-bugs", "pr", "resolving-merge-conflicts", "tdd", "to-questionnaire"]
+      "external": ["code-review", "codebase-design", "diagnosing-bugs", "resolving-merge-conflicts", "tdd", "to-questionnaire"]
     }
   },
   "skills": [
@@ -130,13 +130,6 @@
       "sourceUrl": "https://github.com/mattpocock/skills",
       "path": "skills/engineering/diagnosing-bugs",
       "install": "npx skills add mattpocock/skills"
-    },
-    {
-      "name": "pr",
-      "source": "mattpocock/skills",
-      "sourceUrl": "https://github.com/mattpocock/skills",
-      "path": "skills/in-progress/pr",
-      "install": "npx skills add mattpocock/skills --skill pr"
     },
     {
       "name": "resolving-merge-conflicts",

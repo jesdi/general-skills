@@ -32,7 +32,7 @@ describe('Python check runner', () => {
     expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual([
       '-c import sys; sys.exit(sys.version_info < (3, 10))',
       '-m coverage erase',
-      '-m coverage run -m pytest skills/backlog skills/crap-gate skills/pr-risk -q',
+      '-m coverage run -m pytest skills/backlog skills/crap-gate skills/pr skills/pr-risk -q',
       '-m coverage run -a -m pytest skills/implement-spec -q',
       '-m coverage run -a -m pytest skills/babysit-pr -q',
       '-m coverage run -m pytest skills/test-prune -q',
@@ -58,7 +58,7 @@ describe('Python check runner', () => {
     expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual([
       '-c import sys; sys.exit(sys.version_info < (3, 10))',
       '-m coverage erase',
-      '-m coverage run -m pytest skills/backlog skills/crap-gate skills/pr-risk -q',
+      '-m coverage run -m pytest skills/backlog skills/crap-gate skills/pr skills/pr-risk -q',
     ]);
   });
 });

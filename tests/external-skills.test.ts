@@ -5,13 +5,13 @@ import { parseCatalogue } from '../cli/src/external-catalogue.js';
 
 const root = new URL('..', import.meta.url).pathname;
 const file = JSON.parse(readFileSync(join(root, 'external-skills.json'), 'utf8'));
-const FORKS = ['implement-spec', 'prototype', 'to-spec', 'to-tickets', 'wizard'];
+const FORKS = ['implement-spec', 'pr', 'prototype', 'to-spec', 'to-tickets', 'wizard'];
 
 describe('external-skills.json', () => {
   it('gives every external skill a safe path and immutable source ref', () => {
     expect(parseCatalogue(file)).toHaveLength(file.skills.length);
   });
-  it('declares exactly the five forks as vendored copies that must not be installed from upstream', () => {
+  it('declares exactly the six forks as vendored copies that must not be installed from upstream', () => {
     expect(file.schemaVersion).toBe(2);
     expect([...file.forks.skills].sort()).toEqual(FORKS);
     expect(file.forks.source).toBe('mattpocock/skills');
@@ -34,13 +34,8 @@ describe('external-skills.json', () => {
     }
   });
 
-  it('resolves pr from upstream for the box instead of the content package', () => {
-    expect(file.sets.box.external).toContain('pr');
-    expect(file.forks.skills).not.toContain('pr');
-    expect(file.skills.find((s: { name: string }) => s.name === 'pr')).toMatchObject({
-      source: 'mattpocock/skills',
-      path: 'skills/in-progress/pr',
-    });
-    expect(existsSync(join(root, 'skills', 'pr', 'SKILL.md'))).toBe(false);
+  it('ships pr as a fork in the content package, not from upstream', () => {
+    expect(file.sets.box.external).not.toContain('pr');
+    expect(existsSync(join(root, 'skills', 'pr', 'SKILL.md'))).toBe(true);
   });
 });
