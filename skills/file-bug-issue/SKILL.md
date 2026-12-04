@@ -179,10 +179,27 @@ Good titles name the symptom and locus: `Holdings serialize crashes with TypeErr
 when weight is null` beats `Bug in portfolio`. After creation, report the issue
 URL back to the user.
 
+## Step 6 — Ask whether an agent can take it
+
+Filing time is when you know best whether the fix needs a human, so settle it
+now instead of in a later backlog pass. Skip this step when the repo has no
+`auto` label (`gh label list`), or when no human is in the session to answer.
+
+Ask the user one question, with your recommendation first and a one-line reason:
+
+- **`auto`**: trivial, or close to work agents already did; an unattended agent
+  can fix it without a human.
+- **`human-required`**: open design questions or fog of war; needs a human first.
+- **Leave unrouted**: unsure; no label, so no agent picks it up.
+
+Apply the answer with `gh issue edit <number> --add-label <label>`; the two
+labels are mutually exclusive. On the duplicate path (Step 5a), ask only when
+the existing issue carries neither label.
+
 ## After filing
 
 Tell the user concisely what you did: created vs. commented, the issue number/URL,
-and the labels applied. If you were mid-task when you spotted the bug, this is a
+and the labels applied (including the routing answer from Step 6). If you were mid-task when you spotted the bug, this is a
 side-quest — log it, mention it, and return to the original task unless the user
 redirects.
 

@@ -177,7 +177,12 @@ Reuse the **dedup discipline** from the `file-bug-issue` skill, but take the
    is fine; no required structure). Add `spec-ready` only when the body being
    filed is a settled design (the `to-spec` skill does this itself); a one-line
    idea is never spec-ready.
-4. Report the new issue URL and the labels applied. If mid-task, treat as a
+4. Ask the user whether an agent can take it unattended, recommending one with
+   a one-line reason: `auto`, `human-required`, or leave unrouted (see
+   **Pipeline** above). Apply with `gh issue edit N --add-label …`. Capture is
+   when the context is fresh, so ask now rather than leave it to `triage`.
+   Skip the question when no human is in the session; leave both labels off.
+5. Report the new issue URL and the labels applied. If mid-task, treat as a
    side-quest and return.
 
 ## `triage` — turn inbox issues into scored graph nodes
@@ -187,7 +192,8 @@ Reuse the **dedup discipline** from the `file-bug-issue` skill, but take the
    (skip = leave in inbox). Offer label corrections per the **Label taxonomy**
    above; apply via `gh issue edit N --add-label … --remove-label …`
    (graphql.md → Triage). Labels stay independent of the board `Area` gathered
-   next. If the issue carries `spec-ready`, confirm the body really is a
+   next. If the issue carries neither `auto` nor `human-required`, ask which
+   applies, as in `capture` step 4. If the issue carries `spec-ready`, confirm the body really is a
    settled design with its sections intact; remove the label when it is not.
 3. For a promoted issue, gather `Impact` (1–5), `Effort` (1–5), `Area` (**pick one
    from the options present in `.backlog/project-meta.json`** → `fields.Area.options`),

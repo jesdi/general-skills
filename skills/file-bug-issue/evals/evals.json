@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "While testing the data table I noticed that when a row has a null quantity, the serialize step throws a TypeError and the whole report endpoint 500s. Steps: load a report, add a row with no quantity set, hit save, watch the backend crash. Can you make sure this is tracked?",
-      "expected_output": "Searches open issues filtered by bug/python labels, judges for duplicates, and either creates a structured issue (Summary/Where/Steps/Expected/Actual/Evidence/Environment) with the bug label or comments on a real existing duplicate. Reports the issue URL.",
+      "expected_output": "Searches open issues filtered by bug/python labels, judges for duplicates, and either creates a structured issue (Summary/Where/Steps/Expected/Actual/Evidence/Environment) with the bug label or comments on a real existing duplicate. When the repo has an `auto` label, asks the user whether to label it `auto`, `human-required` or leave it unrouted, with a recommendation, and applies the answer. Reports the issue URL.",
       "files": []
     },
     {
