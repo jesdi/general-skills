@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T09:25:42.924Z",
+  "generatedAt": "2026-12-04T09:57:46.183Z",
   "skills": [
     {
       "name": "agents-wayfinder",
@@ -16,8 +16,8 @@
     },
     {
       "name": "backlog",
-      "version": "0.1.8",
-      "hash": "sha256-5bd474d3b3ffbb3af23380663c24c8a8d3ba263cfd4dbe7e636879595e6995b8",
+      "version": "0.1.9",
+      "hash": "sha256-e8093ce96ecf4926891b34d215cf31a4cc821673c12b8177ac2a2839b660c18d",
       "description": "Manage a GitHub-Issues-backed backlog and a Projects-v2 work graph via five verbs. Use when the user wants to CAPTURE an idea/research thread (\"add to backlog\", \"capture this\", \"note this idea\", \"log a task\"), TRIAGE the inbox (\"triage the backlog\", \"score the inbox\"), see what to work on NEXT (\"what's next\", \"what should I work on\", \"ranked backlog\", \"next actionable task\"), LAND a finished item (\"mark done\", \"close out #N\"), or SETUP the board the first time. Ranks open issues by impact÷effort, respecting `Blocked by:` edges, so only actionable work surfaces."
     },
     {
@@ -46,8 +46,8 @@
     },
     {
       "name": "file-bug-issue",
-      "version": "0.1.0",
-      "hash": "sha256-6e1aae08cf08d2ef18b963c3600701aeddbac744db1d82ce9fb9ff75ca650651",
+      "version": "0.1.1",
+      "hash": "sha256-17debb6fdabc34ef4907178efa5f4ba36c03923845948efdaf35785acaa9c323",
       "description": "Open (or update) a GitHub issue whenever a bug or misbehaviour is detected while working in a repo. Use this PROACTIVELY — the moment you notice something broken (a failing test that reveals a real defect, a crash, a stack trace, wrong output, a UI glitch, a regression, an API returning the wrong thing, flaky behaviour, a \"that shouldn't happen\") — not only when the user says \"file a bug\". It first searches the repo's OPEN issues (filtered by the labels that fit the bug) and judges whether the same defect is already tracked. If a real duplicate exists, it adds your new reproduction/context as a comment; otherwise it creates a fresh, well-structured issue with reproducible steps and the context a fixer will need. Trigger phrases include \"file an issue\", \"report this bug\", \"log this\", \"open a ticket\", \"track this\", \"this is broken\", \"that's a bug\" — and also fire with no prompt at all when you stumble onto a defect mid-task."
     },
     {
