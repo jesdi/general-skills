@@ -140,7 +140,7 @@ direct Claude install of that skill; the Codex entry is still installed.
 For a manual setup, use the [skills.sh](https://skills.sh/) CLI:
 
 ```bash
-npx skills add mattpocock/skills          # grill-me, grill-with-docs, grilling, improve-codebase-architecture, to-questionnaire, tdd, code-review, codebase-design, diagnosing-bugs, resolving-merge-conflicts, pr, handoff, teach, wait-what
+npx skills add mattpocock/skills          # grill-me, grill-with-docs, grilling, improve-codebase-architecture, to-questionnaire, tdd, code-review, codebase-design, diagnosing-bugs, resolving-merge-conflicts, handoff, teach, wait-what
 npx skills add JuliusBrussee/caveman      # caveman suite
 npx skills add vercel-labs/skills         # find-skills
 npx skills add vercel-labs/agent-skills   # vercel-react-best-practices
@@ -154,12 +154,12 @@ version.
 
 ### Forks (the one exception)
 
-`implement-spec`, `to-spec`, `to-tickets`, `prototype` and `wizard` are
+`implement-spec`, `to-spec`, `to-tickets`, `prototype`, `wizard` and `pr` are
 modified copies of the mattpocock/skills originals, vendored under
 `skills/<name>/` with the upstream MIT `LICENSE` and a header naming the
 upstream commit. They keep their upstream names on purpose, so **never install
-the upstream copies of those five names alongside them** (`npx skills add
-mattpocock/skills` installs the whole set — deselect those five, or uninstall
+the upstream copies of those six names alongside them** (`npx skills add
+mattpocock/skills` installs the whole set — deselect those six, or uninstall
 them afterwards). `external-skills.json` lists them under `forks`.
 
 `agents-wayfinder` is a modified copy of the upstream `wayfinder` under its own
@@ -169,8 +169,7 @@ name, so the two can be installed side by side. It hands off each increment as a
 ### The box set
 
 `external-skills.json` → `sets.box.external` names the third-party skills the
-agent-ops box receives from the pinned upstream. `pr` is in this set and is
-installed directly from mattpocock/skills. agent-ops-infra lists the own skills
+agent-ops box receives from the pinned upstream. agent-ops-infra lists the own skills
 of the box (`provision/my-skills.json`) and pins the commit of this file it
 reads (`provision/external-skills.pin`); this repo's job is to publish the set
 and keep the pins resolvable.

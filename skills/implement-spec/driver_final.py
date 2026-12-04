@@ -90,8 +90,8 @@ def _push_errors() -> list[str]:
     """The errors that stop a run that is to push before any agent."""
     errors = []
     if not driver_pr.pr_skill():
-        errors.append("the pr skill is missing: the PR body follows it; install it with "
-                      "`npx skills add mattpocock/skills --skill pr`, or run without --push and --unattended")
+        errors.append(f"the pr skill is missing: the PR body follows it; install it with "
+                      f"{driver_pr.PR_INSTALL}, or run without --push and --unattended")
     if not driver_pr.pr_risk_skill():
         errors.append(f"the pr-risk skill is missing: the PR body carries its merge-risk block; install it with "
                       f"{driver_pr.PR_RISK_INSTALL}, or run without --push and --unattended")

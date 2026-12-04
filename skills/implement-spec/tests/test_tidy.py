@@ -70,7 +70,7 @@ def stray(rig, text="by hand"):
 
 # ---------------------------------------------------------------- the story: local stop, rerun, push
 
-def test_a_local_run_stops_before_the_push_and_a_push_rerun_pushes_and_opens_the_pr_once(tmp_path, pr_skill):
+def test_a_local_run_stops_before_the_push_and_a_push_rerun_pushes_and_opens_the_pr_once(tmp_path):
     rig = Inside(tmp_path, THREE, FINAL_MODELS)
     rig.run(plan())
     assert rig.code == 0, rig.out + "\n".join(rig.ledger())
@@ -102,7 +102,7 @@ def test_a_local_run_stops_before_the_push_and_a_push_rerun_pushes_and_opens_the
     assert pr["body"].startswith("## Summary\n\nCSV export.\n\n## Merge Danger\n"), "the pr-writer's body, then the facts"
     assert [f"- {nn}: {row['sha'][:7]} {TITLES[nn]}" for nn, row in zip(order, rows)] == pr["body"].split("## Tickets\n\nOne commit per ticket, in merge order:\n\n")[1].splitlines()[:3]
     (writer,) = rig.final_calls("pr-writer")
-    assert f"PR method: {pr_skill}\n" in writer["prompt"]
+    assert f"PR method: {driver_agents.SKILL.parent / 'pr/SKILL.md'}\n" in writer["prompt"], "the pr skill next to this one"
     assert "Facts of the run, which the driver puts after your body:\n## Tickets" in writer["prompt"]
     assert "## Rulings\n\nNone.\n" in pr["body"] and "Scoped review after the fix batch: not needed" in pr["body"]
     coverage = pr["body"].split("## Review coverage\n")[1]
@@ -508,6 +508,12 @@ def test_without_the_review_diff_skill_every_repository_stops_before_any_agent(t
 def test_a_push_without_the_pr_skill_stops_before_any_agent_and_a_local_run_does_not_need_it(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "empty-claude-home"))
+    # A partial install: implement-spec without the pr skill of this package next to it.
+    (tmp_path / "alone").mkdir()
+    for skill in driver_agents.SKILL.parent.iterdir():
+        if skill.name != "pr":
+            (tmp_path / "alone" / skill.name).symlink_to(skill)
+    monkeypatch.setattr(driver_agents, "SKILL", tmp_path / "alone/implement-spec")
     rig = Inside(tmp_path, ONE).run(plan(), "--push")
     assert rig.code == 3 and not rig.calls(), rig.out
     assert rig.out.startswith("the pr skill is missing: the PR body follows it; install it with ")

@@ -31,6 +31,7 @@ def pr_risk_skill() -> Path | None:
     return driver_agents.installed("pr-risk")
 
 
+PR_INSTALL = "`npx skills add jesdi/general-skills --skill pr`"
 PR_RISK_INSTALL = "`npx skills add jesdi/general-skills --skill pr-risk`"
 
 
@@ -139,8 +140,7 @@ def _body_skills() -> tuple[Path, Path]:
     missing."""
     method, risk = pr_skill(), pr_risk_skill()
     if not method:
-        raise Blocked("the pr skill is missing: the PR body follows it; install it with "
-                      "`npx skills add mattpocock/skills --skill pr`")
+        raise Blocked(f"the pr skill is missing: the PR body follows it; install it with {PR_INSTALL}")
     if not risk:
         raise Blocked(f"the pr-risk skill is missing: the PR body carries its merge-risk block; install it with "
                       f"{PR_RISK_INSTALL}")
