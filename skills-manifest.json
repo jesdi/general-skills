@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T13:04:19.826Z",
+  "generatedAt": "2026-12-04T09:25:42.924Z",
   "skills": [
     {
       "name": "agents-wayfinder",
@@ -58,9 +58,15 @@
     },
     {
       "name": "implement-spec",
-      "version": "0.1.63",
-      "hash": "sha256-6876e448ed0a7697aed064b2e31a6ef683c9966d45e584afcd333b562a7a4e49",
+      "version": "0.1.64",
+      "hash": "sha256-41a342a649b1078986bf9d87935e93e5fbfd4e4c7042e2397b14a7b2b4f8aa2f",
       "description": "Implement a specification in code."
+    },
+    {
+      "name": "pr",
+      "version": "0.1.0",
+      "hash": "sha256-24e3f9d781a0c1b432fc6e29e670afe2f9b74702bd01d517e734916be4ba93dc",
+      "description": "Use when writing a PR body."
     },
     {
       "name": "pr-exam",
