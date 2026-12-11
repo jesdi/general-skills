@@ -1,7 +1,21 @@
-The answer is **"Every new acquisition increments the stored token."**
+The answer is **"Every new acquisition increments the stored token"** (option 2).
 
-- **Why that's right:** `acquire` stores `held["token"] + 1`, so each new holder gets a higher token than the last. `write` then checks `held["token"] != token` and raises `LeaseLost`. An older leader's token no longer matches the stored one, so its late write is refused. This is the behaviour the PR body describes: "the store refuses a stale one."
-- **Why not the owner's process identifier:** the token is a plain integer counter. `write` never looks at the owner at all.
-- **Why not a signed expiry:** the expiry is stored in the lease record, not in the token, and nothing is signed. `write` doesn't check expiry either. It only compares tokens.
+When `acquire` takes the lease, it stores the previous token plus one. So the newest holder always has the highest token:
 
-One caveat from the diff: `write` checks for an exact match, not "is this the highest token." It works here only because the stored token only ever goes up.
+lease.py
+```python
+        token = (held["token"] + 1) if held else 1
+        self.backend.put(name, {"owner": owner, "token": token, "expires": now + self.ttl})
+```
+
+`write` then rejects any token that isn't the one currently stored. A worker that stalled and lost the lease is still holding the old token, so its late write raises `LeaseLost`:
+
+lease.py
+```python
+    def write(self, name, token, key, value):
+        held = self.backend.get(name)
+        if not held or held["token"] != token:
+            raise LeaseLost(name)
+```
+
+The other two options are wrong. The token is a plain integer, so it carries no process ID and no signed expiry. The expiry is stored next to it as `expires`, and `write` never looks at it.

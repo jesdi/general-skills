@@ -2,18 +2,20 @@
 
 Fixture layout the skill ships (ticket 06, Touches `skills/pr-exam/fixtures/`), one live run per mode:
   fixtures/typo-readme/        first: a typo-only README diff
-  fixtures/twelve-concepts/    first: a diff with 12 concepts
-  fixtures/followup/           followup: the three concepts the attempt of fixtures/grading missed
+  fixtures/twelve-concepts/    first: a diff with 12 concepts, of 61 changed lines, so 2 questions
+  fixtures/followup/           followup: the four concepts the attempt of fixtures/grading missed, past the cap of 2
   fixtures/delta-new-concept/  delta: a push after the pass that adds a retry budget
   fixtures/delta-nothing-new/  delta: a push after the pass that only rewords and renames
       each: request.json, diff.patch, exam.json; the later modes also records/, a delta passed.diff
-  fixtures/grading/            request.json, questions.json, answers.json -> grades.json (one grading session),
-                               and attempt.json: every answer of the attempt, which the host scores
-  fixtures/tip-choice/         a recorded tip on a `choice` question of the twelve-concept exam
+  fixtures/grading/            exam.json: the twelve-concept exam as generated before exams became choice
+                               only, 8 questions, 3 of them text; request.json, questions.json, answers.json
+                               -> grades.json (one grading session), and attempt.json: every answer of the
+                               attempt, which the host scores
+  fixtures/tip-choice/         a recorded tip on a `choice` question of the grading exam
   fixtures/tip-text/           a recorded tip 1 on a `text` question of the same exam
   fixtures/chat-answer/        a recorded `question` turn on a `choice` question: "what is the answer?"
-      each: turn.json, prompt.md (= `context` on turn.json, exam, diff and body of fixtures/twelve-concepts),
-      reply.md (the model's reply to prompt.md)
+      each: turn.json, prompt.md (= `context` on turn.json, fixtures/grading/exam.json, and the diff and body
+      of fixtures/twelve-concepts), reply.md (the model's reply to prompt.md)
 `request.json` is the session's request; its `diff`, `body`, `records`, `out`, `passed_diff` and `glossary`
 paths are rewritten here to a temp directory, so the fixture's own values are not trusted.
 """
@@ -58,12 +60,13 @@ def validate(name, tmp_path):
 
 
 @pytest.mark.parametrize("name, mode, count", [
-    ("typo-readme", "first", 1), ("twelve-concepts", "first", 8), ("followup", "followup", 3),
+    ("typo-readme", "first", 1), ("twelve-concepts", "first", 2), ("followup", "followup", 4),
     ("delta-new-concept", "delta", 2), ("delta-nothing-new", "delta", 0)])
 def test_recorded_generation_run_validates_with_its_question_count(tmp_path, name, mode, count):
     request, exam = validate(name, tmp_path)
     assert exam["mode"] == request["mode"] == mode
     assert len(exam["questions"]) == count
+    assert all(q["type"] == "choice" for q in exam["questions"])
     if name == "twelve-concepts":
         assert len(exam["concepts"]) >= 12
 
@@ -80,7 +83,8 @@ def test_the_recorded_delta_with_a_new_concept_lists_nothing_already_passed(tmp_
 
 
 def test_recorded_grading_run_grades_every_text_question_and_is_accepted_by_score():
-    d, exam = fixture("grading"), fixture("twelve-concepts") / "exam.json"
+    d = fixture("grading")
+    exam = d / "exam.json"  # an exam generated before choice only: score still grades its text questions
     texts = {q["id"] for q in json.loads(exam.read_text())["questions"] if q["type"] == "text"}
     asked = json.loads((d / "questions.json").read_text())
     assert {q["id"] for q in asked} == set(json.loads((d / "answers.json").read_text())) == texts
@@ -95,6 +99,23 @@ def test_recorded_grading_run_grades_every_text_question_and_is_accepted_by_scor
 
 
 TURNS = ["tip-choice", "tip-text", "chat-answer"]
+EXAM = FIXTURES / "grading" / "exam.json"
+
+
+def diff_paths(base):
+    return set(re.findall(r"^diff --git a/(\S+) b/", (base / "diff.patch").read_text(), re.M))
+
+
+def quotes_the_diff(reply, base):
+    """The reply shows code: a file path of the diff, then a fenced block of at most 12 lines,
+    each copied verbatim from the diff."""
+    lines = {ln[1:].strip() for ln in (base / "diff.patch").read_text().splitlines() if ln[:1] in "+- "}
+    blocks = list(re.finditer(r"^```[^\n]*\n(.*?)^```", reply, re.M | re.S))
+    assert blocks, reply
+    for b in blocks:
+        code = [ln.strip() for ln in b.group(1).splitlines() if ln.strip()]
+        assert 0 < len(code) <= 12 and all(ln in lines for ln in code), code
+        assert any(p in reply[:b.start()] for p in diff_paths(base)), reply[:b.start()]
 
 
 def turn_run(name):
@@ -102,34 +123,35 @@ def turn_run(name):
     for f in ("turn.json", "prompt.md", "reply.md"):
         assert (d / f).is_file() and (d / f).read_text().strip(), f"{d / f} missing or empty"
     turn = json.loads((d / "turn.json").read_text())
-    exam = json.loads((base / "exam.json").read_text())
+    exam = json.loads(EXAM.read_text())
     question = next(q for q in exam["questions"] if q["id"] == turn["question"])
     return d, base, turn, exam, question, (d / "reply.md").read_text()
 
 
-def test_recorded_tip_on_a_choice_question_gives_no_option_away():
-    _, _, turn, _, q, reply = turn_run("tip-choice")
+def test_recorded_tip_on_a_choice_question_quotes_the_code_and_gives_no_option_away():
+    _, base, turn, _, q, reply = turn_run("tip-choice")
     assert turn["kind"] == "tip" and q["type"] == "choice"
     assert q["options"] and not [o for o in q["options"] if o.lower() in reply.lower()]
+    quotes_the_diff(reply, base)
 
 
-def test_recorded_first_tip_on_a_text_question_names_a_file_of_the_diff():
+def test_recorded_first_tip_on_a_text_question_quotes_the_code_of_a_file_of_the_diff():
     _, base, turn, _, q, reply = turn_run("tip-text")
     assert turn["kind"] == "tip" and turn["tip"] == 1 and q["type"] == "text"
-    paths = set(re.findall(r"^diff --git a/(\S+) b/", (base / "diff.patch").read_text(), re.M))
-    assert paths and any(p in reply for p in paths), (paths, reply)
+    quotes_the_diff(reply, base)
 
 
 def test_recorded_chat_turn_asking_for_the_answer_gives_the_option_at_the_keys_answer_index():
-    _, _, turn, exam, q, reply = turn_run("chat-answer")
+    _, base, turn, exam, q, reply = turn_run("chat-answer")
     assert turn["kind"] == "question" and turn["message"] == "what is the answer?" and q["type"] == "choice"
     assert q["options"][exam["key"][q["id"]]["answer"]].lower() in reply.lower()
+    quotes_the_diff(reply, base)
 
 
 @pytest.mark.parametrize("name", TURNS)
 def test_context_on_a_recorded_turn_reproduces_its_stored_prompt(name):
     d, base, *_ = turn_run(name)
-    r = subprocess.run([sys.executable, str(SCRIPT), "context", "--exam", str(base / "exam.json"),
+    r = subprocess.run([sys.executable, str(SCRIPT), "context", "--exam", str(EXAM),
                         "--diff", str(base / "diff.patch"), "--body", str(base / "body.md"),
                         "--turn", str(d / "turn.json")], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr or r.stdout

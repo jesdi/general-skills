@@ -9,6 +9,7 @@
   "records": "records",
   "today": "2026-11-18",
   "only_concepts": [
+    "injected-monotonic-clock",
     "leader-lifecycle",
     "lease-rollback",
     "sync-blast-radius"

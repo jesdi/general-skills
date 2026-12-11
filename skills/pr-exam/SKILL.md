@@ -53,11 +53,11 @@ Write this shape to `out`. A question has no field other than the ones shown:
     {"id": "retry-budget", "title": "Retry budget", "kind": "concept"}
   ],
   "questions": [
-    {"id": "q1", "concept": "merge-lease", "type": "text", "prompt": "…"},
+    {"id": "q1", "concept": "merge-lease", "type": "choice", "prompt": "…", "options": ["…", "…", "…"]},
     {"id": "q2", "concept": "retry-budget", "type": "choice", "prompt": "…", "options": ["…", "…"]}
   ],
   "key": {
-    "q1": {"rubric": {"pass": "…", "partial": "…"}, "explanation": "…", "hunk": "…"},
+    "q1": {"answer": 0, "explanation": "…", "hunk": "…"},
     "q2": {"answer": 1, "explanation": "…", "hunk": "…"}
   }
 }
@@ -72,20 +72,26 @@ Write this shape to `out`. A question has no field other than the ones shown:
    - `behaviour`: behaviour a user can see.
 
    Never list or ask implementation trivia: names, line counts, formatting, syntax.
-2. One question per concept, 8 at most. With more than 8 concepts, ask the 8 of the highest-priority
-   kinds and leave the others listed, unasked. A trivial PR (a typo, a rename, a comment) gets 1 question.
+2. One question per concept, up to a cap set by the size of the diff. Count its changed lines: the
+   lines starting with `+` or `-`, leaving out the `+++` and `---` file headers.
+
+   | Changed lines | Questions at most |
+   |---|---|
+   | 100 or fewer | 2 |
+   | 101 to 400 | 4 |
+   | more than 400 | 6 |
+
+   With more concepts than the cap, ask those of the highest-priority kinds and leave the others
+   listed, unasked. A trivial PR (a typo, a rename, a comment) gets 1 question.
 3. Run `python3 pr_exam.py learned --records <records> --today <today>` and reuse the id of a concept
-   already listed there. `skip`: list it, do not ask it. `due`: ask it as `choice` only.
-   `misconception`: in a `first` exam only, list it and ask it, unless the cap of 8 drops it.
-4. Type mix: `choice` (multiple choice) and `text` (free text). With 2 questions or more use both;
-   with 3 or more, at least one `text` question is on a `why` concept.
+   already listed there. `skip`: list it, do not ask it. `due`: ask it.
+   `misconception`: in a `first` exam only, list it and ask it, unless the cap drops it.
+4. Every question is `choice` (multiple choice). Never write a `text` question: `validate` refuses one.
 5. A `choice` has at least 2 options with the same word count, no two equal, and nothing in the
    formatting that hints at the answer. This is retrieval practice: ask what the reader must recall,
    not what the diff shows.
-6. Write the key before any answer exists, one entry per question id. Every entry has an
-   `explanation` and a `hunk` copied verbatim from the diff. A `choice` entry has `answer` (an index
-   into `options`) and no rubric. A `text` entry has a `rubric` with `pass` and `partial`, saying
-   what a passing and a partial answer must contain, and no answer.
+6. Write the key before any answer exists, one entry per question id: `answer` (an index into
+   `options`), an `explanation`, and a `hunk` copied verbatim from the diff.
 7. Run `python3 pr_exam.py validate --request <request.json> <exam.json>` and fix every error it names,
    then run it again. Finish only on exit 0.
 
@@ -93,15 +99,15 @@ Write this shape to `out`. A question has no field other than the ones shown:
 
 - `first`: the rules above.
 - `followup`: one new question per concept in `only_concepts`, and no other concept: `concepts` lists
-  exactly those. Do not repeat a prompt in `prior_prompts`: ask the concept from another angle. The
-  type mix of step 4 does not apply.
+  exactly those, even past the cap of step 2. Do not repeat a prompt in `prior_prompts`: ask the
+  concept from another angle.
 - `delta`: list and ask only concepts absent from `prior_concepts`: the ones the last push added.
-  Compare `diff` with `passed_diff` to find them. The type mix of step 4 does not apply. When
-  nothing is new, write an empty exam: zero questions, and `questions`, `concepts` and `key` empty.
+  Compare `diff` with `passed_diff` to find them. When nothing is new, write an empty exam: zero questions, and `questions`, `concepts` and `key` empty.
 
 ## Grading answers
 
-One fresh session grades every `text` question of one attempt. You get a grading request, a JSON
+New exams have no `text` question, but an exam generated before that rule may have some. One fresh
+session grades every `text` question of one attempt. You get a grading request, a JSON
 file with these fields:
 
 | Field | Holds |
@@ -130,21 +136,27 @@ nothing else from generation. No key, no explanation, no earlier attempt.
 ## Tips
 
 A tip helps a reader who is stuck on one question. You get the question, its key, the draft
-and the earlier tips. Climb one rung per tip number:
+and the earlier tips. The reader has only the tip: never send them to GitHub or a checkout.
 
-1. Where to look: point at a file or hunk, nothing more.
+Every tip shows its code: the file path on its own line (`dispatcher/exams.py`), then a fenced
+block of lines copied verbatim from the diff, 12 lines at most. Climb one rung per tip number:
+
+1. Where to look: the code to read, nothing more.
 2. The missing idea: name what the draft leaves out.
 3. One step away: bring the reader next to the answer, never onto it.
 
 React to the draft. Never state the answer, never quote the key. On a `choice` question never
-quote, name or rule out an option. Do not repeat an earlier tip. Reply in two sentences at most.
+quote, name or rule out an option. Do not repeat an earlier tip. Reply in two sentences of prose
+at most, plus the code block.
 
 ## Chat
 
 The chat answers freely, the key included: explain, compare, and say whether the draft is
 right. After a submit, use the submitted answer, its points and its feedback to explain the
 result. Ground every claim in the diff and the PR body, and say so when they do not settle it.
-Be brief.
+The reader has only the chat: when a claim rests on code, show it the way a tip does, the file
+path on its own line, then a fenced block of lines copied verbatim from the diff, 12 lines at
+most. Be brief.
 
 ## Never
 

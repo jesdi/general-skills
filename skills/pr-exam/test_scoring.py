@@ -1,7 +1,9 @@
 """Acceptance tests: `pr_exam.py score --exam --answers --grades`, run as a subprocess.
 
 Spec specs/pr-exam: requirement 6; design.md "Served projection, grades.json, result.json".
-Exam: q1 text on a why concept, q2 text, q3-q5 choice (key answer 1).
+Exam: q1 text on a why concept, q2 text, q3-q5 choice (key answer 1). New exams are choice only, but
+exams generated before that rule hold text questions, and `score` still grades them.
+An attempt passes with at least 60% of its counted points.
 """
 import json
 import subprocess
@@ -63,19 +65,26 @@ def test_pass_at_90_percent(tmp_path):
     assert (res["score"], res["max"], res["passed"]) == (4.5, 5, True)
 
 
-def test_pass_at_exactly_80_percent(tmp_path):
-    res = ok(score(tmp_path, other="fail"))
-    assert (res["score"], res["passed"]) == (4, True)
+def test_pass_at_exactly_60_percent(tmp_path):
+    res = ok(score(tmp_path, right=(3, 4), other="fail"))
+    assert (res["score"], res["passed"]) == (3, True)
 
 
-def test_fail_at_70_percent(tmp_path):
-    res = ok(score(tmp_path, right=(3, 4), why="pass", other="partial"))
-    assert (res["score"], res["passed"]) == (3.5, False)
+def test_fail_at_50_percent(tmp_path):
+    res = ok(score(tmp_path, right=(3,), why="pass", other="partial"))
+    assert (res["score"], res["passed"]) == (2.5, False)
 
 
-def test_fail_when_why_is_partial_above_80_percent(tmp_path):
-    res = ok(score(tmp_path, why="partial", other="pass"))
-    assert (res["score"], res["passed"]) == (4.5, False)
+def test_a_missed_why_concept_no_longer_fails_the_attempt(tmp_path):
+    res = ok(score(tmp_path, why="fail", other="pass"))
+    assert (res["score"], res["passed"], res["missed"]) == (4, True, ["c-why"])
+
+
+def test_legacy_text_questions_are_graded_and_carry_feedback(tmp_path):
+    res = ok(score(tmp_path, why="partial", other="fail"))
+    qs = {q["id"]: q for q in res["questions"]}
+    assert (qs["q1"]["points"], qs["q1"]["feedback"]) == (0.5, "f1")
+    assert (qs["q2"]["points"], qs["q2"]["feedback"]) == (0, "f2")
 
 
 def test_points_per_question(tmp_path):
@@ -188,15 +197,15 @@ def test_bypassed_question_leaves_the_score(tmp_path):
     assert "points" not in by_id(res)["q6"]
 
 
-def test_exactly_80_percent_of_not_bypassed_passes(tmp_path):
-    res = ok(flagged(tmp_path, {"bypassed": ["q6"]}, wrong=("q1",), skip=("q6",)))
-    assert (res["score"], res["max"], res["passed"]) == (4, 5, True)
+def test_exactly_60_percent_of_not_bypassed_passes(tmp_path):
+    res = ok(flagged(tmp_path, {"bypassed": ["q6"]}, wrong=("q1", "q2"), skip=("q6",)))
+    assert (res["score"], res["max"], res["passed"]) == (3, 5, True)
 
 
-def test_under_80_percent_of_not_bypassed_fails(tmp_path):
-    res = ok(flagged(tmp_path, {"bypassed": ["q6"]}, wrong=("q1",), grades={"q5": "partial"}, skip=("q6",)))
-    assert (res["score"], res["max"], res["passed"]) == (3.5, 5, False)
-    assert sorted(res["missed"]) == ["fencing-token", "merge-lease"]
+def test_under_60_percent_of_not_bypassed_fails(tmp_path):
+    res = ok(flagged(tmp_path, {"bypassed": ["q6"]}, wrong=("q1", "q2"), grades={"q5": "partial"}, skip=("q6",)))
+    assert (res["score"], res["max"], res["passed"]) == (2.5, 5, False)
+    assert sorted(res["missed"]) == ["fencing-token", "merge-lease", "retry-budget"]
 
 
 def test_bypassed_why_question_does_not_fail_the_attempt(tmp_path):

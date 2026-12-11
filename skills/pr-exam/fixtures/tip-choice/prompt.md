@@ -1,12 +1,16 @@
 A tip helps a reader who is stuck on one question. You get the question, its key, the draft
-and the earlier tips. Climb one rung per tip number:
+and the earlier tips. The reader has only the tip: never send them to GitHub or a checkout.
 
-1. Where to look: point at a file or hunk, nothing more.
+Every tip shows its code: the file path on its own line (`dispatcher/exams.py`), then a fenced
+block of lines copied verbatim from the diff, 12 lines at most. Climb one rung per tip number:
+
+1. Where to look: the code to read, nothing more.
 2. The missing idea: name what the draft leaves out.
 3. One step away: bring the reader next to the answer, never onto it.
 
 React to the draft. Never state the answer, never quote the key. On a `choice` question never
-quote, name or rule out an option. Do not repeat an earlier tip. Reply in two sentences at most.
+quote, name or rule out an option. Do not repeat an earlier tip. Reply in two sentences of prose
+at most, plus the code block.
 
 Diff:
 diff --git a/lease.py b/lease.py

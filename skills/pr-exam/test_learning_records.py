@@ -139,37 +139,34 @@ def test_exam_on_a_skipped_concept_or_missing_a_misconception_is_refused(tmp_pat
     records = tmp_path / "records"
     write_record(records, 1, "merge-lease", "demonstrated", WEEK)
     write_record(records, 2, "base-sha-recheck", "misconception", WEEK)
-    good = exam_with([("base-sha-recheck", "choice", "architecture"), ("other", "text", "why")])
+    good = exam_with([("base-sha-recheck", "choice", "architecture"), ("other", "choice", "why")])
     r = validate(tmp_path, records, good, [("merge-lease", "concept")])
     assert r.returncode == 0, r.stderr
-    asks_lease = exam_with([("merge-lease", "choice", "concept"), ("other", "text", "why")])
+    asks_lease = exam_with([("merge-lease", "choice", "concept"), ("other", "choice", "why")])
     r = validate(tmp_path, records, asks_lease, [("base-sha-recheck", "architecture")])
     assert r.returncode == 1 and "merge-lease" in r.stderr, (r.returncode, r.stderr)
-    no_base = exam_with([("other", "text", "why")])
+    no_base = exam_with([("other", "choice", "why")])
     r = validate(tmp_path, records, no_base, [("merge-lease", "concept"), ("base-sha-recheck", "architecture")])
     assert r.returncode == 1 and "base-sha-recheck" in r.stderr, (r.returncode, r.stderr)
 
 
-def test_due_concept_validates_as_choice_and_is_refused_as_text(tmp_path):
+def test_due_concept_is_asked_again(tmp_path):
     records = tmp_path / "records"
     write_record(records, 1, "merge-lease", "demonstrated", D30)
-    ok = exam_with([("merge-lease", "choice", "concept"), ("other", "text", "why")])
+    ok = exam_with([("merge-lease", "choice", "concept"), ("other", "choice", "why")])
     r = validate(tmp_path, records, ok)
     assert r.returncode == 0, r.stderr
-    bad = exam_with([("merge-lease", "text", "concept"), ("other", "choice", "why")])
-    r = validate(tmp_path, records, bad)
+    r = validate(tmp_path, records, exam_with([("other", "choice", "why")]), [("merge-lease", "concept")])
     assert r.returncode == 1 and "merge-lease" in r.stderr, (r.returncode, r.stderr)
 
 
 def test_any_question_on_a_concept_demonstrated_29_days_ago_is_refused(tmp_path):
     records = tmp_path / "records"
     write_record(records, 1, "merge-lease", "demonstrated", D29)
-    assert validate(tmp_path, records, exam_with([("other", "text", "why")]),
+    assert validate(tmp_path, records, exam_with([("other", "choice", "why")]),
                     [("merge-lease", "concept")]).returncode == 0
-    for t in ("choice", "text"):
-        other = "text" if t == "choice" else "choice"
-        r = validate(tmp_path, records, exam_with([("merge-lease", t, "concept"), ("other", other, "why")]))
-        assert r.returncode == 1 and "merge-lease" in r.stderr, (t, r.returncode, r.stderr)
+    r = validate(tmp_path, records, exam_with([("merge-lease", "choice", "concept"), ("other", "choice", "why")]))
+    assert r.returncode == 1 and "merge-lease" in r.stderr, (r.returncode, r.stderr)
 
 
 def test_missing_or_empty_records_directory_reads_as_no_records(tmp_path):
@@ -257,7 +254,7 @@ def test_a_markdown_file_that_is_not_a_record_is_ignored(tmp_path):
 def test_validate_and_record_refuse_a_malformed_record_naming_the_file(tmp_path):
     records = tmp_path / "records"
     write_record(records, 1, "merge-lease", "learned", WEEK)
-    r = validate(tmp_path, records, exam_with([("other", "text", "why")]))
+    r = validate(tmp_path, records, exam_with([("other", "choice", "why")]))
     assert r.returncode == 1 and "0001-merge-lease.md" in r.stderr, (r.returncode, r.stdout, r.stderr)
     (tmp_path / "rexam.json").write_text(json.dumps(exam_with([("merge-lease", "text", "concept")])))
     (tmp_path / "result.json").write_text(json.dumps({"questions": [{"id": "q1", "concept": "merge-lease", "points": 1}]}))

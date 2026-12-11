@@ -15,7 +15,9 @@ from pathlib import Path
 
 KINDS = ["why", "concept", "architecture", "risk", "behaviour"]  # highest priority first
 QUESTION_FIELDS = {"id", "concept", "type", "prompt", "options"}
-MAX_QUESTIONS = 8
+SERVED_TYPES = ("choice", "text")  # text: only in exams generated before choice only; still served and scored
+CAPS = ((100, 2), (400, 4))  # (changed lines at most, questions at most); a larger diff gets LARGEST_CAP
+LARGEST_CAP = 6
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
@@ -51,7 +53,7 @@ def shape_errors(q):
     return broken((
         (not nonempty(qid), f"question {qid!r}: id must be a non-empty string"),
         (not nonempty(q.get("prompt")), f"question {qid}: prompt must be a non-empty string"),
-        (rule_of(QUESTION_TYPES, q.get("type")) is None, f"question {qid}: type must be choice or text"),
+        (q.get("type") not in SERVED_TYPES, f"question {qid}: type must be choice or text"),
         ("options" in q and not options_ok(q["options"]), f"question {qid}: options must be non-empty strings"),
     ))
 
@@ -99,10 +101,25 @@ def concept_errors(concepts):
     return errors
 
 
-def count_errors(mode, n):
-    """Every exam asks at least its mode's minimum, and at most MAX_QUESTIONS."""
+def changed_lines(diff):
+    """Lines the diff adds or removes, file headers aside."""
+    return sum(1 for line in diff.splitlines()
+               if line.startswith(("+", "-")) and not line.startswith(("+++", "---")))
+
+
+def question_cap(diff, request):
+    """The most questions an exam may ask: 2, 4 or 6 by the size of the diff. A followup asks exactly the
+    missed concepts, which an older, larger exam may have left above the cap."""
+    n = changed_lines(diff)
+    cap = next((most for limit, most in CAPS if n <= limit), LARGEST_CAP)
+    missed = len(request.get("only_concepts") or []) if request.get("mode") == "followup" else 0
+    return max(cap, missed)
+
+
+def count_errors(mode, n, cap):
+    """Every exam asks at least its mode's minimum, and at most `cap`."""
     low, _ = rule_of(MODE_RULES, mode) or (1, None)
-    return [] if low <= n <= MAX_QUESTIONS else [f"question count {n} is outside the allowed range"]
+    return [] if low <= n <= cap else [f"question count {n} is outside the allowed range {low}-{cap}"]
 
 
 def choice_options(q):
@@ -121,10 +138,6 @@ def choice_options_errors(q):
     ))
 
 
-def text_options_errors(q):
-    return [f"question {q.get('id')}: text question must not have options"] if "options" in q else []
-
-
 def is_index(a, options):
     return isinstance(a, int) and not isinstance(a, bool) and options is not None and 0 <= a < len(options)
 
@@ -137,25 +150,12 @@ def choice_key_errors(q, entry):
     ))
 
 
-def text_key_errors(q, entry):
-    qid, rubric = q.get("id"), entry.get("rubric")
-    rubric = rubric if isinstance(rubric, dict) else {}
-    return broken((
-        *((not nonempty(rubric.get(part)), f"key {qid}: rubric.{part} must be non-empty")
-          for part in ("pass", "partial")),
-        ("answer" in entry, f"key {qid}: text question must not have an answer"),
-    ))
-
-
-# Per question type: the rule of its options, and the rule of its key entry. A choice has distinct
-# options of one word count, an answer index and no rubric; a text has no options, a rubric and no answer.
-QUESTION_TYPES = {"choice": (choice_options_errors, choice_key_errors),
-                  "text": (text_options_errors, text_key_errors)}
-
-
 def type_rules(q):
-    """(options rule, key rule) of the question's type; a type that is none of them has no rule to break."""
-    return rule_of(QUESTION_TYPES, q.get("type")) or (lambda q: [], lambda q, entry: [])
+    """(options rule, key rule) of a choice question: distinct options of one word count, an answer
+    index and no rubric. Any other type is refused on its own, so it has no rule to break here."""
+    if q.get("type") == "choice":
+        return choice_options_errors, choice_key_errors
+    return lambda q: [], lambda q, entry: []
 
 
 def key_errors(q, key, diff):
@@ -176,17 +176,14 @@ def question_errors(q, kinds, key, diff):
     return broken((
         (bool(extra), f"question {qid}: unexpected field(s) {sorted(extra)}"),
         (q.get("concept") not in kinds, f"question {qid}: concept {q.get('concept')!r} is not a listed concept"),
+        (q.get("type") == "text", f"question {qid}: a generated exam asks choice questions only, not text"),
     )) + type_rules(q)[0](q) + key_errors(q, key, diff)
 
 
 def learned_errors(q, learned):
-    """A concept learned as skip is not asked; one learned as due is asked as choice only."""
+    """A concept learned as skip is not asked."""
     concept = q.get("concept")
-    state = learned.get(concept)
-    return broken((
-        (state == "skip", f"concept {concept}: learned as skip, so it may not be asked"),
-        (state == "due" and q.get("type") != "choice", f"concept {concept}: learned as due, so it may not be asked as text"),
-    ))
+    return broken(((learned.get(concept) == "skip", f"concept {concept}: learned as skip, so it may not be asked"),))
 
 
 def question_list_errors(questions, kinds, key, diff, learned):
@@ -210,9 +207,9 @@ def key_match_errors(qids, key):
             + [f"key: entry {qid} matches no question" for qid in key if qid not in qids])
 
 
-def misconception_errors(learned, asked, kinds, n):
+def misconception_errors(learned, asked, kinds, n, cap):
     """With room left, a recorded misconception that is not a listed concept is asked."""
-    if n >= MAX_QUESTIONS:
+    if n >= cap:
         return []
     covered = asked | set(kinds)
     return [f"concept {cid}: recorded misconception is not asked"
@@ -232,37 +229,22 @@ def unasked(kinds, asked, learned):
             if not (cid in asked or kind not in RANK or learned.get(cid) == "skip")]
 
 
-def unasked_errors(kinds, asked, learned, n):
+def unasked_errors(kinds, asked, learned, n, cap):
     """With room left every listed concept is asked; when full, none dropped outranks one asked."""
     lowest = lowest_asked_rank(kinds, asked)
     missing = unasked(kinds, asked, learned)
-    if n < MAX_QUESTIONS:
-        return [f"concept {cid}: not asked, but only {n} of {MAX_QUESTIONS} questions used" for cid, _ in missing]
+    if n < cap:
+        return [f"concept {cid}: not asked, but only {n} of {cap} questions used" for cid, _ in missing]
     return [f"concept {cid}: dropped while a lower-priority concept is asked" for cid, kind in missing
             if lowest > RANK[kind]]
 
 
-def coverage_errors(questions, kinds, learned, mode):
+def coverage_errors(questions, kinds, learned, mode, cap):
     """Which concepts the exam must ask: recorded misconceptions, then listed concepts by priority.
     Only a first exam owes the misconceptions: followup and delta limit which concepts they may ask."""
     n, asked = len(questions), {q.get("concept") for q in questions}
-    owed = misconception_errors(learned, asked, kinds, n) if mode == "first" else []
-    return owed + unasked_errors(kinds, asked, learned, n)
-
-
-def asks_why_as_text(questions, kinds):
-    return any(q.get("type") == "text" and kinds.get(q.get("concept")) == "why" for q in questions)
-
-
-def first_errors(questions, kinds, request):
-    """A first exam mixes choice and text, and asks a why concept as text."""
-    n = len(questions)
-    types = {q.get("type") for q in questions if rule_of(QUESTION_TYPES, q.get("type"))}
-    return broken((
-        (n >= 2 and types != set(QUESTION_TYPES), "a first exam with 2 or more questions needs both choice and text"),
-        (n >= 3 and not asks_why_as_text(questions, kinds),
-         "a first exam with 3 or more questions needs a text question on a why concept"),
-    ))
+    owed = misconception_errors(learned, asked, kinds, n, cap) if mode == "first" else []
+    return owed + unasked_errors(kinds, asked, learned, n, cap)
 
 
 def followup_concept_errors(questions, only):
@@ -286,7 +268,7 @@ def delta_errors(questions, kinds, request):
 
 
 # Per mode: the fewest questions it may ask, and its own rule over (questions, kinds, request).
-MODE_RULES = {"first": (1, first_errors), "followup": (1, followup_errors), "delta": (0, delta_errors)}
+MODE_RULES = {"first": (1, lambda questions, kinds, request: []), "followup": (1, followup_errors), "delta": (0, delta_errors)}
 
 
 def mode_errors(exam, request, kinds):
@@ -301,12 +283,13 @@ def errors_for(exam, request, diff, learned):
         return errors  # the rules below walk the questions
     concepts, questions, key = exam.get("concepts", []), exam["questions"], exam.get("key", {})
     kinds = {c.get("id"): c.get("kind") for c in concepts}
+    cap = question_cap(diff, request)
     errors += (request_errors(exam, request) + concept_errors(concepts)
-               + count_errors(exam.get("mode"), len(questions))
+               + count_errors(exam.get("mode"), len(questions), cap)
                + question_list_errors(questions, kinds, key, diff, learned))
     qids = [q.get("id") for q in questions]
     return (errors + duplicate_id_errors(qids) + key_match_errors(qids, key)
-            + coverage_errors(questions, kinds, learned, exam.get("mode")) + mode_errors(exam, request, kinds))
+            + coverage_errors(questions, kinds, learned, exam.get("mode"), cap) + mode_errors(exam, request, kinds))
 
 
 def load(path):
@@ -587,29 +570,23 @@ def question_result(q, k, answers, grades, help=None):
     return r
 
 
-def passed(exam, missed, total, maximum):
-    """At least 80% of the points, and no why concept missed."""
-    kinds = {c["id"]: c["kind"] for c in exam["concepts"]}
-    why_ok = all(kinds.get(c) != "why" for c in missed)
-    return total >= 0.8 * maximum and why_ok
-
-
 def helped(qid, flags):
     return next((k for k in FLAG_KEYS if qid in flags.get(k, [])), None)
 
 
-def tally(exam, out):
-    """result.json from the question results; a bypassed question counts toward neither score nor max."""
+def tally(out):
+    """result.json from the question results; a bypassed question counts toward neither score nor max.
+    An attempt passes with at least 60% of the counted points (points are halves, so the sums are exact)."""
     counted = [r for r in out if r.get("help") != "bypassed"]
     missed = [r["concept"] for r in counted if r["points"] < 1]
     total = sum(r["points"] for r in counted)
-    return {"passed": passed(exam, missed, total, len(counted)), "score": total, "max": len(counted), "questions": out, "missed": missed}
+    return {"passed": total * 5 >= len(counted) * 3, "score": total, "max": len(counted), "questions": out, "missed": missed}
 
 
 def scored(exam, answers, grades, flags=None):
     """result.json: points per question, the missed concepts, and whether the attempt passed."""
     flags = flags or {}
-    return tally(exam, [question_result(q, exam["key"][q["id"]], answers, grades, helped(q["id"], flags)) for q in exam["questions"]])
+    return tally([question_result(q, exam["key"][q["id"]], answers, grades, helped(q["id"], flags)) for q in exam["questions"]])
 
 
 def score(args):
