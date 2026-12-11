@@ -1,7 +1,9 @@
 The chat answers freely, the key included: explain, compare, and say whether the draft is
 right. After a submit, use the submitted answer, its points and its feedback to explain the
 result. Ground every claim in the diff and the PR body, and say so when they do not settle it.
-Be brief.
+The reader has only the chat: when a claim rests on code, show it the way a tip does, the file
+path on its own line, then a fenced block of lines copied verbatim from the diff, 12 lines at
+most. Be brief.
 
 Diff:
 diff --git a/lease.py b/lease.py

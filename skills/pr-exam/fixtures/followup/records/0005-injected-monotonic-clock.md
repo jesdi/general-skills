@@ -1,6 +1,6 @@
 ---
 concept: injected-monotonic-clock
-state: demonstrated
+state: misconception
 date: 2026-11-18
 source: jesdi/general-skills#240
 status: active
