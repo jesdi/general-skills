@@ -8,8 +8,8 @@ Failure findings: {findings}
 {findings_list}
 
 Read the exact gate log and repair the failure as one batch. Each commit belongs to one ticket; list its SHA and ticket number in `commits`. The driver names it `fix(NN): <subject>`.
-If no code change is needed, leave the branch and tracked files unchanged, report no commits, and give a concern naming "{gate_title}" with the evidence explaining why. This still consumes the repair attempt. The driver reruns the full gate on the unchanged commit; another failure stops for the operator.
-Never edit a locked file: each one stays as it is at {start_sha}. Report a needed test correction in your concerns and stop BLOCKED for the operator.
+If no code change is needed, leave the branch and tracked files unchanged, report no commits, and give a concern naming "{gate_title}" with the evidence explaining why. This still consumes the repair attempt. The driver reruns the full gate on the unchanged commit; another failure stops the end of run.
+Never edit a locked file: each one stays as it is at {start_sha}. Report a needed test correction in your concerns and stop BLOCKED: the driver runs this role once more, then stops the end of run.
 Use targeted tests while you work. Before you report DONE or DONE_WITH_CONCERNS, make the fast gate green on your final commit: run `{gate}` with IMPLEMENT_SPEC_BASE={pr_branch} and IMPLEMENT_SPEC_LOCKED='{locked}' in the environment. Give its summary lines in `green`.
 Commit on the checked-out PR branch, changing no existing commit. Do not dispatch subagents. The full gate and final review follow this batch.
 

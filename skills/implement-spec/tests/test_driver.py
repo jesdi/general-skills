@@ -414,6 +414,8 @@ def test_command_lines_per_provider():
         "claude", "-p", "--model", "opus", "--effort", "low"]
     claude = driver_agents.command("implementer", "opus@low", "r.json")
     # No Co-authored-by trailer on the agent's commits: the push refuses one.
+    # The CLI refuses a broad kill (issue 101).
+    assert claude[claude.index("--disallowedTools") + 1:claude.index("--settings")] == ["Bash(pkill:*)", "Bash(killall:*)"]
     assert claude[claude.index("--settings") + 1] == '{"attribution": {"commit": "", "pr": ""}, "includeCoAuthoredBy": false}'
 
 

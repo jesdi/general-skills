@@ -153,8 +153,9 @@ and do not know about the run, except `driver_run.py`, which the deciding module
   `explorer`) or an unknown one stops the run before the preflight, and the error names the file.
 - `driver_agents.command` runs a `codex` agent with `--json`, and one of a role that commits with
   `--sandbox danger-full-access`, since `workspace-write` keeps `.git` read-only. `driver_agents.cost` prices a
-  `codex` agent from the token usage of its log at `PRICES`; `driver_run._record_attempt` keeps the tokens in the
-  agent record.
+  `codex` agent from the token usage of its log at `PRICES`; `driver_agents.tokens` reads that usage, or the `usage`
+  of a `claude` log's `result`, by billing class; `driver_run._record_attempt` keeps the tokens in the agent record.
+  A `claude` agent runs with `--disallowedTools` for `pkill` and `killall` (issue 101).
 - The preflight asks every entry of every list on each invocation and returns the lists without the entries that
   failed. A role keeps going on what is left, so a provider out of credits stops no run; a role with no entry left
   exits 3. Round 2 stays on the only implementer entry left (`driver_fixloop.entry`), and the ledger says it
