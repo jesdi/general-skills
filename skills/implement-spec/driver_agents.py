@@ -340,25 +340,26 @@ def stop() -> None:
 
 def tokens(log: Path) -> dict[str, int]:
     """The tokens an agent used, by billing class: summed over the turns of a codex --json log, or read from the
-    `result` of a claude stream-json log; {} for a log with neither. A claude `input` counts the cache reads and
-    writes too, as a codex one counts its cached part, so the two compare; only claude reports `cache_write`."""
+    `result` of a claude stream-json log; {} for a log with neither."""
     used: dict[str, int] = {}
     for line in log.read_text(errors="replace").splitlines():
         with contextlib.suppress(ValueError, AttributeError, TypeError):
-            event = json.loads(line)
-            usage = event.get("usage") or {}
-            if event.get("type") == "turn.completed":
-                counts = {name: int(usage.get(key, 0)) for name, key in _USAGE.items()}
-            elif event.get("type") == "result" and usage:
-                read = int(usage.get("cache_read_input_tokens", 0))
-                write = int(usage.get("cache_creation_input_tokens", 0))
-                counts = {"input": int(usage.get("input_tokens", 0)) + read + write, "cached_input": read,
-                          "cache_write": write, "output": int(usage.get("output_tokens", 0))}
-            else:
-                continue
-            for name, count in counts.items():
+            for name, count in _usage(json.loads(line)).items():
                 used[name] = used.get(name, 0) + count
     return used
+
+
+def _usage(event: dict) -> dict[str, int]:
+    """The tokens of one log event: a codex turn, or a claude result whose `input` counts the cache reads and writes
+    too, as a codex one counts its cached part, so the two compare; only claude reports `cache_write`."""
+    usage = event.get("usage") or {}
+    if event.get("type") == "turn.completed":
+        return {name: int(usage.get(key, 0)) for name, key in _USAGE.items()}
+    if event.get("type") != "result" or not usage:
+        return {}
+    read, write = int(usage.get("cache_read_input_tokens", 0)), int(usage.get("cache_creation_input_tokens", 0))
+    return {"input": int(usage.get("input_tokens", 0)) + read + write, "cached_input": read, "cache_write": write,
+            "output": int(usage.get("output_tokens", 0))}
 
 
 def cost(log: Path, entry: str, used: dict[str, int]) -> float | None:
