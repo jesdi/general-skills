@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T12:05:26.287Z",
+  "generatedAt": "2026-12-23T10:59:29.642Z",
   "skills": [
     {
       "name": "agents-wayfinder",
@@ -58,8 +58,8 @@
     },
     {
       "name": "implement-spec",
-      "version": "0.1.64",
-      "hash": "sha256-41a342a649b1078986bf9d87935e93e5fbfd4e4c7042e2397b14a7b2b4f8aa2f",
+      "version": "0.1.65",
+      "hash": "sha256-0e8d3a54a8699c51bfe018d0b7a5f4096d2bcb7ba8c28a505757c0779cd5a513",
       "description": "Implement a specification in code."
     },
     {
