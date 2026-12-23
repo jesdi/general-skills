@@ -39,6 +39,8 @@ HANDOFF = re.compile(r"\A## 🧑 Needs human: (.*)")
 NEW_BUDGET = ("5 fix rounds", "same failure twice")
 SEEN = "<!-- babysit-pr seen -->\n"
 PASS = {"success"}  # requirement 19: every check passed; skipped or neutral is not a pass
+GH_TRANSIENT = re.compile(r"\(HTTP 50[234]\)|No server is currently available")
+GH_BACKOFF = (2, 5, 15)  # seconds before each retry of a transient gh failure
 MENTION = "@babysitter"
 MERGE = re.compile(rf"\A{MENTION} merge(?:\s+(\S+))?\s*\Z")
 CONNECTIONS = {
@@ -54,8 +56,18 @@ def fail(msg):
     sys.exit(1)
 
 
+def transient(p):
+    """A GitHub 5xx that the same call usually survives a few seconds later."""
+    return p.returncode and GH_TRANSIENT.search(p.stderr)
+
+
 def gh(*args, check=True):
     p = subprocess.run(["gh", *args], text=True, capture_output=True)
+    for wait in GH_BACKOFF:
+        if not transient(p):
+            break
+        time.sleep(wait)
+        p = subprocess.run(["gh", *args], text=True, capture_output=True)
     if check and p.returncode:
         fail(f"gh {' '.join(args)} failed: {p.stderr.strip()}")
     return p.stdout
