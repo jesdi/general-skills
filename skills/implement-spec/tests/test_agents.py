@@ -543,3 +543,14 @@ def test_a_turn_with_no_usage_counts_no_token(tmp_path):
     log = tmp_path / "agent.log"
     log.write_text('{"type": "turn.completed"}\n' + turn(10, 4, 2) + "\n")
     assert driver_agents.tokens(log) == {"input": 10, "cached_input": 4, "output": 2}
+
+
+def test_a_claude_agent_counts_its_tokens_by_billing_class_from_its_result(tmp_path):
+    sys.path.insert(0, str(SKILL))
+    import driver_agents
+    log = tmp_path / "agent.log"
+    usage = {"input_tokens": 12, "cache_read_input_tokens": 300, "cache_creation_input_tokens": 50, "output_tokens": 7}
+    log.write_text('{"type": "assistant", "message": {"usage": {"input_tokens": 99}}}\n'
+                   + json.dumps({"type": "result", "usage": usage, "total_cost_usd": 0.5}) + "\n")
+    # input counts the cache reads and writes, as a codex input counts its cached part.
+    assert driver_agents.tokens(log) == {"input": 362, "cached_input": 300, "cache_write": 50, "output": 7}
