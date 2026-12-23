@@ -52,7 +52,7 @@ def agent(run: Run, call: Call) -> dict:
         values = {**call.values, "locked": " ".join(entry["locked"]), "rulings": _rulings(entry)}
         ruled = call.role in driver_report.DISPUTING and bool(entry["disputes"])
         report = run.agent(replace(call, values=values, notes=[*call.notes, *["ruled"] * ruled], may_dispute=True))
-        if not (disputed := driver_report.disputes(call.role, report, entry["locked"])):
+        if not (disputed := driver_report.disputes(call.role, report, entry["locked"], call.slot)):
             return report
         _settle(run, replace(call, values=values), disputed)
         call = replace(call, values={**call.values, "start_sha": driver_slots.head(call.slot)})
@@ -188,7 +188,7 @@ def _arbitrate(run: Run, call: Call, disputed: list[Dispute], n: int) -> list[tu
     number, slot = call.number, call.slot
     tip, by_test = driver_slots.head(slot), {one.test: one for one in disputed}
     asked = {**call.values, "role": call.role, "start_sha": tip,
-             "disputed": "".join(f"- {one.test}: {one.reason}\n" for one in disputed),
+             "disputed": "".join(f"- {one.test}\n  Concern: {one.reason}\n" for one in disputed),
              "dispute_report": os.path.relpath(OUT / number / f"{call.role}-{call.fix_round}.json", slot)}
     with during("the arbitration"):
         report = run.read_only(number, slot, call.values["branch"], tip, lambda: run.agent(Call(

@@ -176,24 +176,54 @@ class Dispute(NamedTuple):
     key: str  # what `disputes` and `corrected` key it by: one dispute or correction each
 
 
-def disputes(role: str, report: dict, locked: list[str]) -> list[Dispute]:
-    """The disputes of a BLOCKED implementer or fixer report, each file resolved against `locked`."""
+def _in_source(name: str, source: str) -> bool:
+    """The source has the test `name`: each part of a nested name, without its parametrized case."""
+    return all(part in source for part in re.split(r"::| > ", re.sub(r"\[[^\]]*\]$", "", name)))
+
+
+def _source(repo: str, file: str) -> str:
+    """The text of a locked file, a quote that is escaped in a title as the bare quote; "" for no file."""
+    path = Path(repo, file)
+    return path.read_text(errors="replace").replace("\\", "") if path.is_file() else ""
+
+
+def _split_dispute(text: str, source: str) -> tuple[str, str]:
+    """(test id, reason) of `<file>::<test>: <reason>`. A title and a reason can both hold ": ", so the `source`
+    of the locked file says where the title ends: at the last ": " up to which it has the title, else at the first."""
+    first, _, rest = text.partition(": ")
+    named, _, test = first.partition("::")
+    if not test:
+        return first, rest
+    for end in [len(text), *(cut.start() for cut in reversed(list(re.finditer(": ", text))))]:
+        if _in_source(text[len(named) + 2:end], source):
+            return text[:end], text[end + 2:]
+    return first, rest
+
+
+def disputes(role: str, report: dict, locked: list[str], repo: str) -> list[Dispute]:
+    """The disputes of a BLOCKED implementer or fixer report, each file resolved against `locked` and read in `repo`."""
     if role not in DISPUTING or report.get("status") != "BLOCKED":
         return []
     found = []
     for concern in report["concerns"]:
         if concern.startswith(CONTRADICTS):
-            test, _, reason = concern[len(CONTRADICTS):].strip().partition(": ")
-            file = _locked_file(test.partition("::")[0], locked)
+            text = concern[len(CONTRADICTS):].strip()
+            file = _locked_file(text.partition(": ")[0].partition("::")[0], locked)
+            test, reason = _split_dispute(text, _source(repo, file))
             found.append(Dispute(file, test, reason, test_key(file, test)))
     return found
+
+
+def _own_locked(context: dict) -> list[str]:
+    """The locked files of the ticket itself."""
+    locked = context.get("locked")
+    return locked.own if locked else []
 
 
 def _dispute_errors(role: str, report: dict, context: dict) -> list[str]:
     """A dispute names a locked file of the ticket, and leaves no uncommitted change: the arbitration is read-only
     and the correction commits."""
-    locked = context.get("locked")
-    found = disputes(role, report, locked.own if locked else [])
+    found = disputes(role, report, _own_locked(context), context["repo"])
     errors = [f"the dispute of {dispute.test or 'no test'} names no locked file of the ticket: write it as "
               f"`{CONTRADICTS} <locked file>::<test>: <reason>`" for dispute in found if not dispute.file]
     if found and _git(context["repo"], "status", "--porcelain"):
