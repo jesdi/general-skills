@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T10:59:29.642Z",
+  "generatedAt": "2026-12-26T00:10:14.826Z",
   "skills": [
     {
       "name": "agents-wayfinder",
@@ -10,8 +10,8 @@
     },
     {
       "name": "babysit-pr",
-      "version": "0.1.7",
-      "hash": "sha256-06b245097cbeeab219daa6574a066fe78f5b5d3e82c2b1a8ce34d19f10c80591",
+      "version": "0.1.8",
+      "hash": "sha256-bc2041fae5b46dd2d07c198d70e30af71f556566c464982b8e998ce5b207b16c",
       "description": "Babysit an open pull request until it is merged or handed to a human. Started by the PostToolUse hook after `gh pr create`, or by hand with `/babysit-pr` and a PR URL."
     },
     {
@@ -58,8 +58,8 @@
     },
     {
       "name": "implement-spec",
-      "version": "0.1.65",
-      "hash": "sha256-0e8d3a54a8699c51bfe018d0b7a5f4096d2bcb7ba8c28a505757c0779cd5a513",
+      "version": "0.1.66",
+      "hash": "sha256-0c3db1afb1689423a26d448572c167769262c33fd839ef0dd3f1b4647afa02bc",
       "description": "Implement a specification in code."
     },
     {
