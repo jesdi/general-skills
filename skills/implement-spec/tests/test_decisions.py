@@ -230,14 +230,28 @@ def test_only_an_implementer_or_a_fixer_blocked_on_the_contradiction_concern_dis
     report = {"status": "BLOCKED", "concerns": [f"{contra} tests/test_01.py::test_x: why", "other",
                                                 f"{contra} test_01.py::test_x[a]: R3", f"{contra} b::c", contra]}
     locked = ["tests/test_01.py", "src/test_01.py", "tests/b"]
-    assert driver_report.disputes("fixer", report, locked) == [
+    assert driver_report.disputes("fixer", report, locked, "") == [
         ("tests/test_01.py", "tests/test_01.py::test_x", "why", "tests/test_01.py::test_x"),
         ("", "test_01.py::test_x[a]", "R3", "::test_x"), ("tests/b", "b::c", "", "tests/b::c"), ("", "", "", "")]
-    assert driver_report.disputes("fixer", report, locked[:1])[1] == (
+    assert driver_report.disputes("fixer", report, locked[:1], "")[1] == (
         "tests/test_01.py", "test_01.py::test_x[a]", "R3", "tests/test_01.py::test_x")
-    assert driver_report.disputes("reviewer", report, locked) == []
-    assert driver_report.disputes("implementer", {**report, "status": "DONE"}, locked) == []
-    assert driver_report.disputes("implementer", {}, locked) == [], "a rejected report is no report"
+    assert driver_report.disputes("reviewer", report, locked, "") == []
+    assert driver_report.disputes("implementer", {**report, "status": "DONE"}, locked, "") == []
+    assert driver_report.disputes("implementer", {}, locked, "") == [], "a rejected report is no report"
+
+
+@pytest.mark.parametrize(("test", "reason"), [
+    ("R1: a: b", "got: 1"), ("Export > R1: a: b", "got 3 > 2: no"), ("R1: a: b", ""), ("plain", "got [1]: R1: a: b"),
+    ("test_x[a: b]", "R3: why"), ("TestC::test_x", "see a::b: why"), ("don't: stop", "why"),
+    ("not in the file", "why: R3")])
+def test_a_dispute_ends_its_title_where_the_locked_file_does(tmp_path, test, reason):
+    (tmp_path / "a.test.ts").write_text(
+        "describe('Export', () => { it('R1: a: b', f); it('plain', f); it('don\\'t: stop', f) })\n"
+        "class TestC:\n    def test_x(self, a): pass\n")
+    report = {"status": "BLOCKED", "concerns": [f"{driver_report.CONTRADICTS} a.test.ts::{test}" +
+                                                (f": {reason}" if reason else "")]}
+    (found,) = driver_report.disputes("fixer", report, ["a.test.ts"], str(tmp_path))
+    assert (found.test, found.reason) == (f"a.test.ts::{test}", reason)
 
 
 def test_question_ids_count_per_ticket_and_kind_over_the_run_and_only_open_questions_are_published():

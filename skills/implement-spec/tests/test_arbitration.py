@@ -65,7 +65,7 @@ def test_a_test_ruled_wrong_gets_one_correction_with_the_ruling_then_the_impleme
     assert roles(rig) == ["test-writer", "implementer", "arbitration", "test-writer", "implementer", "reviewer"]
     assert not rig.state()["run"]["questions"] and rig.state()["tickets"]["01"]["round"] == 0
     (arbitration,) = arbitrations(rig)
-    assert f"- {TEST}: {SINGLE}" in arbitration["prompt"]
+    assert f"- {TEST}\n  Concern: {SINGLE}\n" in arbitration["prompt"]
     assert ".agent/implement/01/implementer-0.json" in arbitration["prompt"]
     (ruled,) = json.loads((rig.folder() / "ruled-1.json").read_text())
     assert (ruled["file"], ruled["kind"], ruled["evidence"]) == ("tests/test_01.py", "ruling", "R3 says single quotes")
@@ -155,6 +155,62 @@ def test_the_summary_keeps_its_table_and_counts_an_arbitration_as_a_reviewer_age
     for row in ("| fast gates run | 2 |", "| full gates run | 0 |", "| agents, reviewer on anthropic/claude-opus-5@medium | 3 |",
                 "| fix rounds per ticket | 01: 1, 02: 0 |", "| human stops | 1 |"):
         assert row in rows, rows
+
+
+# ---------------------------------------------------------------- a title that holds ": "
+
+# A dispute of implement-spec eval round 1, dashboard-polish: its title and its reason both hold ": " (issue #255).
+WEIGH_IN = "tests/test-weigh-in-metric-context.test.ts"
+R10 = "R10: shows 1 and 99 for raw 0.2 and 100, keeps 90 at the target, and explains rounding, bounds and anchors"
+R10_REASON = ("line 234 expects /^0( tests?)?$/, but 'Tests over 10 s' is a percentage of tests (rules.toml target = 0, "
+              "bad = 2), so the report correctly shows '0%'. Temporary copy: that line changed passed R10")
+R10_RULING = "'Tests over 10 s' is a percentage of tests, not a count: specs/test-weigh-in/spec.md gives 0% and >= 2%"
+R11 = "R10: doesn't round 0"
+
+
+def titled(tmp_path, *concerns, rulings, then=()):
+    """Ticket 01, whose locked file has the titles R10, R11 and one without a colon; the implementer disputes
+    `concerns`, (<title>, <reason>), and one arbitration gives the rulings of `rulings`, (<title>, <verdict>)."""
+    step = tw("01")
+    step["files"][WEIGH_IN] = f"it('{R10}', () => {{}})\nit('R10: doesn\\'t round 0', () => {{}})\nit('plain', f)\n"
+    step["report"] = {**step["report"], "locked": [*step["report"]["locked"], WEIGH_IN],
+                      "files": [*step["report"]["files"], WEIGH_IN]}
+    report = ruling("", "")
+    report["report"]["rulings"] = [{"test": f"{WEIGH_IN}::{title}", "requirement": "R10", "ruling": verdict,
+                                    "reason": R10_RULING} for title, verdict in rulings]
+    return run(tmp_path, {
+        "01/test-writer": [step, correction("it('corrected', f)\n", WEIGH_IN)],
+        "01/implementer": [disputes(*[(f"{WEIGH_IN}::{title}", reason) for title, reason in concerns]), *then,
+                           impl("01")],
+        "01/reviewer": [report, review("01")]})
+
+
+def test_a_disputed_title_with_a_colon_keeps_its_id_and_its_ruling_is_accepted(tmp_path):
+    rig = titled(tmp_path, (R10, R10_REASON), rulings=[(R10, "test-wrong")])
+    assert rig.code == 0 and rig.state()["tickets"]["01"]["phase"] == "merged", rig.ledger()
+    key = f"{WEIGH_IN}::{R10}"
+    entry = rig.state()["tickets"]["01"]
+    assert set(entry["disputes"]) == set(entry["corrected"]) == {key} and len(arbitrations(rig)) == 1
+    assert f"- {key}\n  Concern: {R10_REASON}\n" in arbitrations(rig)[0]["prompt"]
+
+
+def test_two_disputed_titles_of_one_file_that_start_alike_each_get_their_ruling(tmp_path):
+    rig = titled(tmp_path, (R10, R10_REASON), (R11, "R10 rounds: 0 is 1"), ("plain", "got: 1"),
+                 rulings=[(R10, "code-wrong"), (R11, "code-wrong"), ("plain", "code-wrong")])
+    assert rig.code == 0 and len(arbitrations(rig)) == 1, rig.ledger()
+    assert set(rig.state()["tickets"]["01"]["disputes"]) == {f"{WEIGH_IN}::{t}" for t in (R10, R11, "plain")}
+
+
+def test_a_ruling_on_one_of_two_titles_that_start_alike_leaves_the_other_without_a_ruling(tmp_path):
+    rig = titled(tmp_path, (R10, R10_REASON), (R11, "no"), rulings=[(R10, "code-wrong")])
+    assert "no ruling on" in (ran := rig.led("Ticket 01: reviewer ran on")[0]) and f"{WEIGH_IN}::{R11}: give" in ran
+
+
+def test_a_second_dispute_of_a_title_with_a_colon_asks_spec_ambiguous(tmp_path):
+    again = disputes((f"{WEIGH_IN}::{R10}", "another reason: R5"))
+    rig = titled(tmp_path, (R10, R10_REASON), rulings=[(R10, "code-wrong")], then=[again])
+    assert rig.code == 2 and len(arbitrations(rig)) == 1, rig.ledger()
+    assert [q["id"] for q in asked(rig)] == [AMBIGUOUS]
 
 
 # ---------------------------------------------------------------- a second dispute or correction: spec-ambiguous

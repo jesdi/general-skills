@@ -8,6 +8,7 @@ Report of the {role} that disputes them: {dispute_report}
 
 The {role} reports that these locked tests contradict the spec or the ticket:
 {disputed}
+Each line that starts with `- ` gives one test id, whole.
 Rule on each of them. Read the test, the requirement of the spec or the criterion of the ticket that it checks, and the concern of the {role}.
 `test-wrong`: the test asserts what the spec and the ticket do not say. The test-writer corrects it to your reason, then the {role} runs again.
 `code-wrong`: the test asserts what the spec and the ticket say. The {role} runs again with your reason and makes the test green.

@@ -287,7 +287,7 @@ def _stop(call: Call, report: Path) -> str:
     """Why the valid report of an agent is a stop: BLOCKED or NEEDS_CONTEXT, and no dispute of an agent that may
     dispute; else ""."""
     accepted = json.loads(report.read_text())
-    if accepted["status"] not in STOPS or (call.may_dispute and driver_report.disputes(call.role, accepted, [])):
+    if accepted["status"] not in STOPS or (call.may_dispute and driver_report.disputes(call.role, accepted, [], call.slot)):
         return ""
     return f"it reported {accepted['status']}: {'; '.join(accepted['concerns']) or 'no concern given'}"
 
